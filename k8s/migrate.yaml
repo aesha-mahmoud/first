@@ -14,7 +14,7 @@ spec:
         - name: gitlab-registry
       containers:
         - name: migrate
-          image: registry.gitlab.com/ziadrrd/kube-notes/notes-api:v1
+          image: ghcr.io/aesha-mahmoud/notes-api:v1
           command: ["node", "src/migrate.js"]
           env:
             - name: DATABASE_URL

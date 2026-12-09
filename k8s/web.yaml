@@ -17,7 +17,7 @@ spec:
         - name: gitlab-registry
       containers:
         - name: web
-          image: registry.gitlab.com/ziadrrd/kube-notes/notes-web:v1
+          image: ghcr.io/aesha-mahmoud/notes-web:v1
           imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet: {path: /, port: 8080}

@@ -1,0 +1,17 @@
+# Rendered at container start by the nginx image (envsubst replaces ${API_URL}).
+# Local compose: API_URL=http://api:8080
+# Kubernetes:    API_URL=http://notes-api.backend.svc.cluster.local:8080  (cross-namespace DNS)
+server {
+  listen 8080;
+  root /usr/share/nginx/html;
+
+  location = /healthz { access_log off; return 200 "ok\n"; }
+
+  location /api/ {
+    proxy_pass ${API_URL};
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  }
+
+  location / { try_files $uri /index.html; }
+}

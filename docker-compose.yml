@@ -1,0 +1,41 @@
+# kube-notes: local run before Kubernetes.   docker compose up -d --build   ->  http://localhost:8080
+# Same shape as EVLV (web -> api -> postgres + redis), so every pattern you learn here carries over.
+name: kube-notes
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: notes, POSTGRES_PASSWORD: notes, POSTGRES_DB: notes }
+    volumes: [pg_data:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U notes -d notes"], interval: 5s, retries: 20 }
+
+  redis:
+    image: redis:7-alpine
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 20 }
+
+  migrate:                      # one-shot -> becomes a Kubernetes Job
+    build: ./api
+    command: ["node", "src/migrate.js"]
+    environment: { DATABASE_URL: "postgresql://notes:notes@postgres:5432/notes" }
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://notes:notes@postgres:5432/notes
+      REDIS_URL: redis://redis:6379
+      APP_VERSION: v1
+      APP_COLOR: blue
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  web:
+    build: ./web
+    environment: { API_URL: "http://api:8080" }
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: [api]
+
+volumes:
+  pg_data:

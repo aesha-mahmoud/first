@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: notes-api-config
+  namespace: backend
+data:
+  REDIS_URL: "redis://redis:6379"
+  APP_VERSION: "v1"
+  APP_COLOR: "blue"

@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-web
+  namespace: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notes-web
+  template:
+    metadata:
+      labels:
+        app: notes-web
+    spec:
+      imagePullSecrets:
+        - name: gitlab-registry
+      containers:
+        - name: web
+          image: registry.gitlab.com/ziadrrd/kube-notes/notes-web:v1
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            httpGet: {path: /, port: 8080}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /, port: 8080}
+            periodSeconds: 5
+          ports:
+            - containerPort: 8080
+          env:
+            - name: API_URL
+              value: "http://api.backend.svc.cluster.local:8080"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: frontend
+spec:
+  type: NodePort
+  selector:
+    app: notes-web
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30814

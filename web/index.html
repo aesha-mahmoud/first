@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>kube-notes</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    #banner { padding: 1rem; border-radius: 8px; color: #fff; font-weight: 600; background: #888; }
+    form { display: flex; gap: .5rem; margin: 1rem 0; }
+    input { flex: 1; padding: .5rem; }
+    li { margin: .25rem 0; }
+    small { color: #666; }
+  </style>
+</head>
+<body>
+  <!-- The banner colour comes from APP_COLOR on the API: blue vs green makes rollouts visible. -->
+  <div id="banner">loading version...</div>
+  <p><small id="visits"></small></p>
+  <form id="f"><input id="t" maxlength="280" placeholder="Write a note" required><button>Add</button></form>
+  <ul id="notes"></ul>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    async function load() {
+      try {
+        const v = await (await fetch('/api/version')).json();
+        $('banner').textContent = `notes-api ${v.version} · pod ${v.pod}`;
+        $('banner').style.background = v.color;
+      } catch { $('banner').textContent = 'API unreachable'; $('banner').style.background = '#c00'; }
+      try { $('visits').textContent = `visits: ${(await (await fetch('/api/visits')).json()).visits}`; } catch {}
+      try {
+        const notes = await (await fetch('/api/notes')).json();
+        $('notes').innerHTML = '';
+        for (const n of notes) { const li = document.createElement('li'); li.textContent = n.text; $('notes').append(li); }
+      } catch {}
+    }
+    $('f').onsubmit = async (e) => {
+      e.preventDefault();
+      await fetch('/api/notes', { method: 'POST', headers: { 'content-type': 'application/json' },
+                                  body: JSON.stringify({ text: $('t').value }) });
+      $('t').value = ''; load();
+    };
+    load();
+  </script>
+</body>
+</html>
